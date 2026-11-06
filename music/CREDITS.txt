@@ -1,12 +1,19 @@
-Echo soundtrack — every score is an original composition for Echo, at 120 BPM in F minor / Ab major,
-written as scripted MIDI (music-src/v09) and rendered with the sample libraries below.
+Echo soundtrack — all music is original, composed for Echo (scripted MIDI, music-src/ in the source) and rendered with
+the sample libraries below. No third-party music is used.
 
-dots-song.ogg — "Dot's Song" v3 (200 s), original score for Echo chapter 1.
-clocks-song.ogg — "The Stopped Clocks" v3 (172 s), original score for Echo chapter 2.
-last-song.ogg — "The Last Song" (60 s), original score for Echo's finale (music-src/v09/compose_fin.py).
-prologue-musicbox.ogg — "Lullaby of the Lid" (22 s), the prologue's music box.
+dots-song.ogg — "Dot's Song" v2.2 (250.7 s, 90 BPM, F major → G major), original score for Echo chapter 1
+  (music-src/original/compose.py + compose_v2.py).
+prologue-musicbox.ogg — the opening 22 s of the music-box stem of Dot's Song (the prologue lullaby).
+clocks-song.ogg — "The Stopped Clocks" (186 s, 96 BPM, D minor → D major), original score for Echo chapter 2
+  (music-src/original/compose_ch2.py).
+last-song.ogg — "The Last Song" (60 s, 120 BPM, F minor → Ab major), original score for Echo's finale
+  (music-src/v09/compose_fin.py).
 
 Sample libraries used to render them:
-- Piano: Salamander Grand Piano V3 by Alexander Holm, SF2 by FreePats — CC BY 3.0
+- Piano (Dot's Song, The Last Song): Salamander Grand Piano V3 by Alexander Holm, SF2 by FreePats — CC BY 3.0
   https://creativecommons.org/licenses/by/3.0/  ·  https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html
-- All other instruments: FluidR3_GM by Frank Wen and contributors — MIT License
+- Strings, cello, violins, choir, soprano, percussion (Dot's Song): Sonatina Symphonic Orchestra (SSO 4.0) by
+  Mattias Westlund and contributors — Creative Commons Sampling Plus 1.0
+  https://creativecommons.org/licenses/sampling+/1.0/  ·  https://github.com/peastman/sso
+- All other instruments (music box, harp, flute, glockenspiel in Dot's Song; every instrument in The Stopped Clocks;
+  the non-piano instruments in The Last Song): FluidR3_GM by Frank Wen and contributors — MIT License
