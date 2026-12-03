@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#F6C945">
+<title>NaiLong AR 相机</title>
+<link rel="icon" href="avatar.png">
+<style>
+:root{--y:#F6C945;--y2:#FFD966;--beige:#F3DDB0;--green:#8CC56B;--brown:#5E4E2A;--ink:#2b2414}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:-apple-system,"PingFang SC","Helvetica Neue",Roboto,sans-serif;color:var(--ink);touch-action:none}
+#stage{position:fixed;inset:0}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#video.mirror{transform:scaleX(-1)}
+#overlay{position:absolute;inset:0;width:100%;height:100%}
+.btn{border:0;background:rgba(0,0,0,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0}
+.btn svg{width:22px;height:22px}
+.btn.on{background:var(--y);color:var(--brown)}
+#top{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
+#top>div{display:flex;gap:10px;pointer-events:auto}
+#bottom{position:fixed;left:0;right:0;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(transparent,rgba(0,0,0,.35))}
+#tray{display:flex;gap:10px;overflow-x:auto;padding:4px 16px 14px;scrollbar-width:none}
+#tray::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;width:58px;height:58px;border-radius:18px;background:rgba(243,221,176,.85);display:grid;place-items:center;border:3px solid transparent}
+.chip img{max-width:48px;max-height:50px}
+.chip.sel{border-color:var(--y);background:var(--beige)}
+.chip.add{background:rgba(0,0,0,.3);color:var(--y);font-size:30px;font-weight:700;border:2px dashed var(--y)}
+#shotRow{display:flex;align-items:center;justify-content:space-around}
+#shutter{width:84px;height:84px;border:0;padding:0;background:none}
+#shutter:active{transform:scale(.92)}
+.side{width:48px}
+#hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);background:rgba(0,0,0,.45);color:#fff;font-size:13px;padding:7px 14px;border-radius:20px;white-space:nowrap;transition:opacity .4s}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+/* splash */
+#splash{position:fixed;inset:0;background:var(--y);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:20}
+#splash img{width:150px;height:150px;border-radius:50%;border:6px solid #fff;box-shadow:0 10px 30px rgba(94,78,42,.25)}
+#splash h1{margin:0;font-size:30px;color:var(--brown);letter-spacing:1px}
+#splash p{margin:0;color:var(--brown);opacity:.75;font-size:14px}
+.pill{border:0;background:var(--brown);color:var(--y);font-size:17px;font-weight:700;padding:14px 36px;border-radius:30px}
+#err{color:#7a2a12;font-size:13px;max-width:80%;text-align:center}
+/* editor */
+#editor{position:fixed;inset:0;background:var(--beige);z-index:10;display:none;flex-direction:column}
+#editor.show{display:flex}
+#edTop{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 14px 6px}
+#edTop .btn{background:rgba(94,78,42,.12);color:var(--brown)}
+#edTop b{color:var(--brown);font-size:16px}
+#previewWrap{flex:1;display:grid;place-items:center;padding:10px 16px;min-height:0}
+#preview{max-width:100%;max-height:100%;box-shadow:0 8px 28px rgba(94,78,42,.25);border-radius:4px;touch-action:none}
+.row{display:flex;gap:8px;overflow-x:auto;padding:6px 16px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.opt{flex:0 0 auto;border:2px solid transparent;background:#fff;color:var(--brown);font-size:14px;font-weight:600;padding:8px 14px;border-radius:16px}
+.opt.sel{background:var(--y);border-color:var(--brown)}
+.lab{font-size:12px;color:var(--brown);opacity:.6;padding:6px 18px 0}
+#save{margin:12px 16px calc(env(safe-area-inset-bottom) + 16px);border:0;background:var(--brown);color:var(--y);font-size:17px;font-weight:700;padding:15px;border-radius:26px}
+#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--brown);color:var(--y);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;z-index:30;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="overlay"></canvas>
+</div>
+
+<div id="top">
+  <div>
+    <button class="btn on" id="bLock" title="固定在空间"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    <button class="btn" id="bShadow" title="影子"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="17" rx="8" ry="3"/><path d="M12 4v10"/></svg></button>
+  </div>
+  <div>
+    <button class="btn" id="bFlipS" title="镜像贴纸"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 7 3 17h5zM16 7l5 10h-5z"/></svg></button>
+    <button class="btn" id="bDel" title="删除"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+  </div>
+</div>
+<div id="hint">单指拖动 · 双指缩放旋转 · 转动手机它会留在原地</div>
+
+<div id="bottom">
+  <div id="tray"></div>
+  <div id="shotRow">
+    <div class="side"></div>
+    <button id="shutter" aria-label="拍照">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="47" fill="none" stroke="#fff" stroke-width="5"/>
+        <circle cx="50" cy="50" r="40" fill="#F6C945"/>
+        <ellipse cx="50" cy="68" rx="22" ry="15" fill="#F3DDB0"/>
+        <circle cx="35" cy="38" r="7.5" fill="#8CC56B"/><circle cx="35" cy="38" r="4.2" fill="#111"/>
+        <circle cx="65" cy="38" r="7.5" fill="#8CC56B"/><circle cx="65" cy="38" r="4.2" fill="#111"/>
+        <path d="M43 50q7 4 14 0" stroke="#5E4E2A" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <button class="btn side" id="bCam" title="切换镜头" style="width:48px;height:48px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-3H9L7 7H4v12h16z"/><path d="M9 13a3 3 0 0 1 5-2.2M15 13a3 3 0 0 1-5 2.2"/><path d="M14 9v2h-2M10 17v-2h2"/></svg></button>
+  </div>
+</div>
+<div id="flash"></div>
+
+<div id="splash">
+  <img src="avatar.png" alt="">
+  <h1>NaiLong AR</h1>
+  <p>把奶龙放到你身边，一起拍照</p>
+  <button class="pill" id="start">打开相机</button>
+  <div id="err"></div>
+</div>
+
+<div id="editor">
+  <div id="edTop">
+    <button class="btn" id="back" title="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <b>选边框和比例</b>
+    <span style="width:44px"></span>
+  </div>
+  <div id="previewWrap"><canvas id="preview"></canvas></div>
+  <div class="lab">边框</div>
+  <div class="row" id="frames"></div>
+  <div class="lab">比例 · 可拖动预览调整构图</div>
+  <div class="row" id="ratios"></div>
+  <button id="save">保存照片</button>
+</div>
+<div id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

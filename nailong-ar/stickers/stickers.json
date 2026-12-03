@@ -1,0 +1,92 @@
+[
+ {
+  "src": "stickers/s0.webp",
+  "name": "比耶",
+  "w": 652,
+  "h": 1024,
+  "footY": 0.9629,
+  "footX": 0.5176,
+  "footW": 0.7071,
+  "shadow": true
+ },
+ {
+  "src": "stickers/s1.webp",
+  "name": "比心",
+  "w": 656,
+  "h": 1024,
+  "footY": 0.9717,
+  "footX": 0.4992,
+  "footW": 0.5869,
+  "shadow": true
+ },
+ {
+  "src": "stickers/s2.webp",
+  "name": "挥手",
+  "w": 746,
+  "h": 1024,
+  "footY": 0.9482,
+  "footX": 0.4826,
+  "footW": 0.4558,
+  "shadow": true
+ },
+ {
+  "src": "stickers/s3.webp",
+  "name": "点赞",
+  "w": 621,
+  "h": 1024,
+  "footY": 0.9629,
+  "footX": 0.4984,
+  "footW": 0.7424,
+  "shadow": true
+ },
+ {
+  "src": "stickers/s4.webp",
+  "name": "跳起",
+  "w": 762,
+  "h": 1024,
+  "footY": 0.9551,
+  "footX": 0.4449,
+  "footW": 0.1024,
+  "shadow": false
+ },
+ {
+  "src": "stickers/s5.webp",
+  "name": "侧坐",
+  "w": 833,
+  "h": 1024,
+  "footY": 0.958,
+  "footX": 0.6303,
+  "footW": 0.2521,
+  "shadow": true
+ },
+ {
+  "src": "stickers/s6.webp",
+  "name": "抱肚子",
+  "w": 548,
+  "h": 1024,
+  "footY": 0.9629,
+  "footX": 0.6414,
+  "footW": 0.2901,
+  "shadow": true
+ },
+ {
+  "src": "stickers/s7.webp",
+  "name": "功夫",
+  "w": 949,
+  "h": 1024,
+  "footY": 0.9941,
+  "footX": 0.4684,
+  "footW": 0.8462,
+  "shadow": true
+ },
+ {
+  "src": "stickers/s8.webp",
+  "name": "思考",
+  "w": 1024,
+  "h": 921,
+  "footY": 0.9989,
+  "footX": 0.5156,
+  "footW": 0.9668,
+  "shadow": false
+ }
+]
