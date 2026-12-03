@@ -29,6 +29,14 @@ html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:-appl
 #shotRow{display:flex;align-items:center;justify-content:space-around}
 #shutter{width:84px;height:84px;border:0;padding:0;background:none}
 #shutter:active{transform:scale(.92)}
+#shutter .recdot{opacity:0}
+#shutter.vid circle:first-child{stroke:#E8453C}
+#shutter.rec .recdot{opacity:1}
+#shutter.rec{animation:pulse .6s infinite alternate}
+@keyframes pulse{to{transform:scale(1.06)}}
+#modes{display:flex;justify-content:center;gap:18px;margin:0 0 8px;font-size:14px;font-weight:700}
+#modes span{color:rgba(255,255,255,.75);padding:3px 10px;border-radius:12px}
+#modes span.sel{color:#5E4E2A;background:#F6C945}
 .side{width:48px}
 #hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);background:rgba(0,0,0,.45);color:#fff;font-size:13px;padding:7px 14px;border-radius:20px;white-space:nowrap;transition:opacity .4s}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -76,11 +84,14 @@ html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:-appl
 
 <div id="bottom">
   <div id="tray"></div>
+  <div id="modes"><span class="sel" data-m="photo">照片</span><span data-m="clip">动图</span></div>
   <div id="shotRow">
     <div class="side"></div>
     <button id="shutter" aria-label="拍照">
       <svg viewBox="0 0 100 100">
         <circle cx="50" cy="50" r="47" fill="none" stroke="#fff" stroke-width="5"/>
+        <circle id="ring" cx="50" cy="50" r="47" fill="none" stroke="#E8453C" stroke-width="5" stroke-dasharray="295" stroke-dashoffset="295" transform="rotate(-90 50 50)"/>
+        <circle class="recdot" cx="50" cy="50" r="10" fill="#E8453C"/>
         <circle cx="50" cy="50" r="40" fill="#F6C945"/>
         <ellipse cx="50" cy="68" rx="22" ry="15" fill="#F3DDB0"/>
         <circle cx="35" cy="38" r="7.5" fill="#8CC56B"/><circle cx="35" cy="38" r="4.2" fill="#111"/>
@@ -116,6 +127,6 @@ html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:-appl
 </div>
 <div id="toast"></div>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

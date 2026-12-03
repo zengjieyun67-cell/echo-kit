@@ -85,8 +85,15 @@ function addSticker(kind) {
   stickers.push(s); sel = s; lastKind = kind; syncTray();
   return s;
 }
-function drawSticker(c, s, pose, k, outline) {
+function animIndex(m, t) {
+  const a = m.anim; if (!a) return 0;
+  let tt = ((t % a.total) + a.total) % a.total;
+  for (let i = 0; i < a.n; i++) { tt -= a.durs[i]; if (tt < 0) return i; }
+  return a.n - 1;
+}
+function drawSticker(c, s, pose, k, outline, tAnim) {
   const m = META[s.kind], img = IMGS[s.kind];
+  if (tAnim == null) tAnim = performance.now();
   const h = s.h * k, w = h * m.w / m.h;
   c.save(); c.translate(pose.x * k, pose.y * k); c.rotate(pose.a);
   if (shadowOn && m.shadow) {
@@ -98,7 +105,10 @@ function drawSticker(c, s, pose, k, outline) {
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, 7); c.fill(); c.restore();
   }
   if (s.flip) c.scale(-1, 1);
-  if (img.complete) c.drawImage(img, -w / 2, -h / 2, w, h);
+  if (img.complete && img.naturalWidth) {
+    if (m.anim) { const i = animIndex(m, tAnim), a = m.anim; c.drawImage(img, (i % a.cols) * m.w, Math.floor(i / a.cols) * m.h, m.w, m.h, -w / 2, -h / 2, w, h); }
+    else c.drawImage(img, -w / 2, -h / 2, w, h);
+  }
   if (outline) {
     c.setLineDash([10, 8]); c.lineWidth = 2.5; c.strokeStyle = '#F6C945';
     c.strokeRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12); c.setLineDash([]);
@@ -114,7 +124,12 @@ function hit(s, x, y) {
 }
 function loop() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-  for (const s of stickers) { const p = screenPose(s); if (p) drawSticker(ctx, s, p, DPR, s === sel); }
+  const now = performance.now(), snap = rec ? [] : null;
+  for (const s of stickers) { const p = screenPose(s); if (p) { drawSticker(ctx, s, p, DPR, s === sel && !rec, now); if (snap) snap.push({ kind: s.kind, h: s.h, flip: s.flip, x: p.x, y: p.y, a: p.a }); } }
+  if (rec && rec.t0) {
+    const t = now - rec.t0; rec.poses.push({ t, tAnim: now, items: snap });
+    $('#ring').style.strokeDashoffset = 295 * (1 - Math.min(1, t / CLIP_MS));
+  }
   requestAnimationFrame(loop);
 }
 
@@ -210,8 +225,53 @@ $('#start').onclick = async () => {
 };
 
 /* ---------- capture ---------- */
-let photo = null;
+let photo = null, mode = 'photo', rec = null, clip = null;
+const CLIP_MS = 3000;
+const clipVideo = document.createElement('video'); clipVideo.muted = true; clipVideo.playsInline = true;
+document.querySelectorAll('#modes span').forEach(b => b.onclick = () => {
+  if (rec) return; mode = b.dataset.m;
+  document.querySelectorAll('#modes span').forEach(x => x.classList.toggle('sel', x === b));
+  $('#shutter').classList.toggle('vid', mode === 'clip');
+});
+function pickMime(list) { for (const m of list) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; return ''; }
+const MP4 = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+function startClip() {
+  if (rec || !window.MediaRecorder) { if (!window.MediaRecorder) toast('这个浏览器不支持录制，请用 Chrome'); return; }
+  const mime = pickMime(MP4), chunks = [];
+  const mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : {});
+  rec = { mr, poses: [], t0: 0, W, H, front: front(), vw: video.videoWidth, vh: video.videoHeight };
+  mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+  mr.onstart = () => { rec.t0 = performance.now(); };
+  mr.onstop = () => {
+    const r = rec; rec = null; $('#shutter').classList.remove('rec'); $('#ring').style.strokeDashoffset = 295;
+    const blob = new Blob(chunks, { type: mr.mimeType || mime || 'video/webm' });
+    clip = { ...r, blob, dur: Math.min(CLIP_MS, r.poses.length ? r.poses[r.poses.length - 1].t : CLIP_MS) / 1000 };
+    clipVideo.src = URL.createObjectURL(blob);
+    clipVideo.onloadeddata = () => { clipVideo.onloadeddata = null; makeClipCanvas(); composeClip(0); openEditor(); };
+    clipVideo.load();
+  };
+  mr.start(100); $('#shutter').classList.add('rec');
+  setTimeout(() => mr.state !== 'inactive' && mr.stop(), CLIP_MS + 120);
+}
+function makeClipCanvas() {
+  const vw = clipVideo.videoWidth || clip.vw, vh = clipVideo.videoHeight || clip.vh;
+  const sc = Math.max(clip.W / vw, clip.H / vh);
+  let k = 1 / sc; const L = Math.max(clip.W, clip.H) * k; if (L > 1280) k *= 1280 / L;
+  const c = document.createElement('canvas'); c.width = Math.round(clip.W * k); c.height = Math.round(clip.H * k);
+  clip.k = k; clip.sc = sc; clip.vw2 = vw; clip.vh2 = vh; photo = c;
+}
+function composeClip(t) {
+  const c = photo, x = c.getContext('2d'), sc = clip.sc;
+  const sw = clip.W / sc, sh = clip.H / sc, sx = (clip.vw2 - sw) / 2, sy = (clip.vh2 - sh) / 2;
+  x.save(); if (clip.front) { x.translate(c.width, 0); x.scale(-1, 1); }
+  x.drawImage(clipVideo, sx, sy, sw, sh, 0, 0, c.width, c.height); x.restore();
+  const P = clip.poses; if (!P.length) return;
+  let i = 0; const tm = t * 1000; while (i < P.length - 1 && P[i + 1].t <= tm) i++;
+  for (const it of P[i].items) drawSticker(x, it, it, clip.k, false, P[i].tAnim);
+}
 $('#shutter').onclick = () => {
+  if (mode === 'clip') { startClip(); return; }
+  clip = null;
   const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return;
   const sc = Math.max(W / vw, H / vh);
   const k = Math.max(1 / sc, DPR);
@@ -244,8 +304,42 @@ function openEditor() {
   mkRow($('#frames'), FRAMES, () => frame, v => frame = v);
   mkRow($('#ratios'), RATIOS, () => ratio, v => { ratio = v; pan = [0, 0]; });
   $('#editor').classList.add('show'); requestAnimationFrame(renderPreview);
+  $('#save').textContent = clip ? '保存视频' : '保存照片';
+  if (clip) { clipVideo.currentTime = 0; clipVideo.play().catch(() => {}); clipLoop(); }
 }
-$('#back').onclick = () => $('#editor').classList.remove('show');
+function clipLoop() {
+  if (!clip || !$('#editor').classList.contains('show') || exporting) return;
+  if (clipVideo.currentTime >= clip.dur - 0.03 || clipVideo.ended) { clipVideo.currentTime = 0; clipVideo.play().catch(() => {}); }
+  composeClip(clipVideo.currentTime); render($('#preview'), 900);
+  requestAnimationFrame(clipLoop);
+}
+let exporting = false;
+async function exportClip() {
+  if (exporting) return; exporting = true; $('#save').textContent = '生成中…'; $('#save').disabled = true;
+  const c = document.createElement('canvas'); render(c, 1280);
+  const mime = pickMime(MP4);
+  const mr = new MediaRecorder(c.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 10e6 } : {});
+  const chunks = []; mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const done = new Promise(r => mr.onstop = r);
+  clipVideo.pause(); clipVideo.currentTime = 0; await new Promise(r => { clipVideo.onseeked = () => { clipVideo.onseeked = null; r(); }; });
+  composeClip(0); render(c, 1280);
+  mr.start(); await clipVideo.play().catch(() => {});
+  await new Promise(r => {
+    const step = () => {
+      if (clipVideo.currentTime >= clip.dur - 0.02 || clipVideo.ended) return r();
+      composeClip(clipVideo.currentTime); render(c, 1280); requestAnimationFrame(step);
+    }; step();
+  });
+  mr.stop(); await done;
+  const type = mr.mimeType || mime || 'video/webm', ext = type.includes('mp4') ? 'mp4' : 'webm';
+  const b = new Blob(chunks, { type }), name = `NaiLong_${ratio.replace(':', 'x')}_${Date.now()}.${ext}`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  exporting = false; $('#save').disabled = false; $('#save').textContent = '保存视频';
+  toast(ext === 'mp4' ? '视频已保存到「下载」' : '已保存为 webm 视频（这台手机不支持 mp4 录制）', 2600);
+  clipLoop();
+}
+$('#back').onclick = () => { $('#editor').classList.remove('show'); clipVideo.pause(); };
 function outerSize(longSide) {
   let r;
   if (ratio === 'orig') r = photo.width / photo.height;
@@ -264,7 +358,7 @@ function heart(c, x, y, s, fill) {
   c.fillStyle = fill; c.fill(); c.restore();
 }
 function render(c, longSide) {
-  const [Wo, Ho] = outerSize(longSide); c.width = Wo; c.height = Ho;
+  const [Wo, Ho] = outerSize(longSide); if (c.width !== Wo) c.width = Wo; if (c.height !== Ho) c.height = Ho;
   const x = c.getContext('2d'), L = layout(Wo, Ho);
   const bg = frame === 'yellow' ? '#F6C945' : '#ffffff';
   x.fillStyle = bg; x.fillRect(0, 0, Wo, Ho);
@@ -306,7 +400,8 @@ function render(c, longSide) {
 }
 function renderPreview() {
   const pc = $('#preview');
-  render(pc, 1200);
+  if (clip) composeClip(clipVideo.currentTime || 0);
+  render(pc, clip ? 900 : 1200);
   fitPreview();
 }
 function fitPreview() {
@@ -333,6 +428,7 @@ addEventListener('resize', () => { if ($('#editor').classList.contains('show')) 
   const end = () => st = null; pc.addEventListener('pointerup', end); pc.addEventListener('pointercancel', end);
 })();
 $('#save').onclick = () => {
+  if (clip) { exportClip(); return; }
   const c = document.createElement('canvas'); render(c, 2400);
   c.toBlob(async b => {
     const name = `NaiLong_${ratio.replace(':', 'x')}_${Date.now()}.jpg`;
