@@ -190,9 +190,10 @@ $('#bCam').onclick = async () => { facing = front() ? 'environment' : 'user'; aw
 /* ---------- tray ---------- */
 function buildTray() {
   const t = $('#tray'); t.innerHTML = '';
-  META.forEach((m, i) => {
+  const order = META.map((m, i) => i).sort((x, y) => (META[y].anim ? 1 : 0) - (META[x].anim ? 1 : 0));
+  order.forEach(i => { const m = META[i];
     const b = document.createElement('button'); b.className = 'chip'; b.dataset.k = i;
-    b.innerHTML = `<img src="stickers/t${i}.webp" alt="${m.name}">`;
+    b.innerHTML = `<img src="stickers/t${i}.webp" alt="${m.name}">` + (m.anim ? '<i>GIF</i>' : '');
     b.onclick = () => {
       if (sel) { sel.kind = i; lastKind = i; syncTray(); }
       else addSticker(i);
@@ -217,7 +218,7 @@ $('#start').onclick = async () => {
     await startCam();
     $('#splash').style.display = 'none';
     await new Promise(r => setTimeout(r, 400));
-    addSticker(0);
+    addSticker(META.findIndex(m => m.anim) >= 0 ? META.findIndex(m => m.anim) : 0);
     setTimeout(() => { $('#hint').style.opacity = 0; if (!gyroOK) { locked = false; $('#bLock').classList.remove('on'); } }, 4000);
   } catch (e) {
     $('#err').textContent = '打不开相机：请用 Chrome 打开，并允许相机权限。（' + e.name + '）';

@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:-appl
 #tray{display:flex;gap:10px;overflow-x:auto;padding:4px 16px 14px;scrollbar-width:none}
 #tray::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;width:58px;height:58px;border-radius:18px;background:rgba(243,221,176,.85);display:grid;place-items:center;border:3px solid transparent}
-.chip img{max-width:48px;max-height:50px}
+.chip{position:relative}.chip img{max-width:48px;max-height:50px}.chip i{position:absolute;right:2px;bottom:2px;font-style:normal;font-size:9px;font-weight:800;background:#5E4E2A;color:#F6C945;border-radius:6px;padding:1px 4px}
 .chip.sel{border-color:var(--y);background:var(--beige)}
 .chip.add{background:rgba(0,0,0,.3);color:var(--y);font-size:30px;font-weight:700;border:2px dashed var(--y)}
 #shotRow{display:flex;align-items:center;justify-content:space-around}
@@ -127,6 +127,6 @@ html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:-appl
 </div>
 <div id="toast"></div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
