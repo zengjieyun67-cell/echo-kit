@@ -243,7 +243,7 @@ function openEditor() {
   pan = [0, 0];
   mkRow($('#frames'), FRAMES, () => frame, v => frame = v);
   mkRow($('#ratios'), RATIOS, () => ratio, v => { ratio = v; pan = [0, 0]; });
-  $('#editor').classList.add('show'); renderPreview();
+  $('#editor').classList.add('show'); requestAnimationFrame(renderPreview);
 }
 $('#back').onclick = () => $('#editor').classList.remove('show');
 function outerSize(longSide) {
@@ -307,7 +307,16 @@ function render(c, longSide) {
 function renderPreview() {
   const pc = $('#preview');
   render(pc, 1200);
+  fitPreview();
 }
+function fitPreview() {
+  const pc = $('#preview'), wr = $('#previewWrap');
+  const aw = wr.clientWidth - 32, ah = wr.clientHeight - 20;
+  if (aw <= 0 || ah <= 0) return;
+  const k = Math.min(aw / pc.width, ah / pc.height);
+  pc.style.width = Math.floor(pc.width * k) + 'px'; pc.style.height = Math.floor(pc.height * k) + 'px';
+}
+addEventListener('resize', () => { if ($('#editor').classList.contains('show')) fitPreview(); });
 // pan by dragging preview
 (() => {
   const pc = $('#preview'); let st = null;
