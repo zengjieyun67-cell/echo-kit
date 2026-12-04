@@ -437,7 +437,24 @@ $('#save').onclick = () => {
 
 /* ---------- save: browser download, or long-press sheet inside in-app WebViews (小红书/微信等) ---------- */
 const INAPP = /xhs|xiaohongshu|discover\/|MicroMessenger|QQ\/|Weibo|AliApp|DingTalk|Lark|Feishu|aweme|Toutiao|wv\)/i.test(navigator.userAgent) || /[?&]inapp=1/.test(location.search);
+const blobToDataURL = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+async function xhsSave(blob, kind, dataUrl) {
+  const mt = window.xhs && window.xhs.miniTool; if (!mt) return false;
+  const data = kind === 'image' && dataUrl ? dataUrl() : await blobToDataURL(blob);
+  if (kind === 'image' && mt.saveImageToPhotosAlbum) {
+    try { await mt.saveImageToPhotosAlbum({ filePath: data }); return true; } catch (e) { console.warn('xhs direct', e); }
+  }
+  if (!mt.writeTempFile) return false;
+  const { filePath } = await mt.writeTempFile({ data });
+  if (kind === 'video' && mt.saveVideoToPhotosAlbum) { await mt.saveVideoToPhotosAlbum({ filePath }); return true; }
+  if (mt.saveImageToPhotosAlbum) { await mt.saveImageToPhotosAlbum({ filePath }); return true; }
+  return false;
+}
 async function deliver(blob, name, kind, ext, dataUrl) {
+  if (window.xhs && window.xhs.miniTool) {
+    try { if (await xhsSave(blob, kind, dataUrl)) { toast(kind === 'image' ? '已保存到相册 ✓' : '视频已保存到相册 ✓', 2200); return; } }
+    catch (e) { console.warn('xhs save failed', e); if (kind === 'video' && ext !== 'mp4') toast('这台手机只能录 webm，小红书存不了，改用长按保存', 2600); }
+  }
   if (INAPP) {
     const file = new File([blob], name, { type: blob.type });
     // 1) 系统分享面板（部分WebView支持，可直接「存储到相册」）
