@@ -334,10 +334,8 @@ async function exportClip() {
   mr.stop(); await done;
   const type = mr.mimeType || mime || 'video/webm', ext = type.includes('mp4') ? 'mp4' : 'webm';
   const b = new Blob(chunks, { type }), name = `NaiLong_${ratio.replace(':', 'x')}_${Date.now()}.${ext}`;
-  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 8000);
   exporting = false; $('#save').disabled = false; $('#save').textContent = '保存视频';
-  toast(ext === 'mp4' ? '视频已保存到「下载」' : '已保存为 webm 视频（这台手机不支持 mp4 录制）', 2600);
+  await deliver(b, name, 'video', ext);
   clipLoop();
 }
 $('#back').onclick = () => { $('#editor').classList.remove('show'); clipVideo.pause(); };
@@ -431,15 +429,34 @@ addEventListener('resize', () => { if ($('#editor').classList.contains('show')) 
 $('#save').onclick = () => {
   if (clip) { exportClip(); return; }
   const c = document.createElement('canvas'); render(c, 2400);
-  c.toBlob(async b => {
+  c.toBlob(b => {
     const name = `NaiLong_${ratio.replace(':', 'x')}_${Date.now()}.jpg`;
-    const file = new File([b], name, { type: 'image/jpeg' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast('已保存到手机「下载」，相册里也能找到');
+    deliver(b, name, 'image', 'jpg', () => c.toDataURL('image/jpeg', 0.92));
   }, 'image/jpeg', 0.95);
 };
+
+/* ---------- save: browser download, or long-press sheet inside in-app WebViews (小红书/微信等) ---------- */
+const INAPP = /xhs|xiaohongshu|discover\/|MicroMessenger|QQ\/|Weibo|AliApp|DingTalk|Lark|Feishu|aweme|Toutiao|wv\)/i.test(navigator.userAgent) || /[?&]inapp=1/.test(location.search);
+async function deliver(blob, name, kind, ext, dataUrl) {
+  if (INAPP) {
+    const file = new File([blob], name, { type: blob.type });
+    // 1) 系统分享面板（部分WebView支持，可直接「存储到相册」）
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    // 2) 长按保存
+    showSheet(kind === 'image' ? (dataUrl ? dataUrl() : URL.createObjectURL(blob)) : URL.createObjectURL(blob), kind);
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  toast(kind === 'image' ? '已保存到手机「下载」，相册里也能找到' : (ext === 'mp4' ? '视频已保存到「下载」' : '已保存为 webm 视频（这台手机不支持 mp4 录制）'), 2600);
+}
+function showSheet(src, kind) {
+  const sh = $('#sheet'), box = $('#sheetMedia');
+  box.innerHTML = kind === 'image' ? `<img src="${src}" alt="奶龙合照">` : `<video src="${src}" controls playsinline loop autoplay muted></video>`;
+  $('#sheetTip').textContent = kind === 'image' ? '长按图片 →「保存图片」到相册' : '长按视频保存；保存不了就点右上角「···」→ 在浏览器打开再保存';
+  sh.classList.add('show');
+}
+$('#sheetClose').onclick = () => { $('#sheet').classList.remove('show'); $('#sheetMedia').innerHTML = ''; };
 
 /* ---------- boot ---------- */
 fetch('stickers/stickers.json').then(r => r.json()).then(m => {
